@@ -1,0 +1,83 @@
+{
+  "entities": {
+    "User": {
+      "title": "Usuário",
+      "description": "Perfil do usuário/anunciante",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["advertiser", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Event": {
+      "title": "Evento",
+      "description": "Detalhes do evento anunciado",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "string" },
+        "location": { "type": "string" },
+        "contact": { "type": "string" },
+        "media": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "URLs de imagens e vídeos"
+        },
+        "advertiserId": { "type": "string" },
+        "advertiserName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["active", "inactive"] }
+      },
+      "required": ["title", "price", "location", "contact", "advertiserId", "status", "createdAt"]
+    },
+    "Job": {
+      "title": "Vaga de Emprego",
+      "description": "Detalhes da vaga de emprego anunciada",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "company": { "type": "string" },
+        "description": { "type": "string" },
+        "salary": { "type": "string" },
+        "location": { "type": "string" },
+        "category": { "type": "string" },
+        "type": { "type": "string", "enum": ["full-time", "part-time", "contract", "internship"] },
+        "contact": { "type": "string" },
+        "media": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "URLs de imagens (logo, fotos do escritório)"
+        },
+        "advertiserId": { "type": "string" },
+        "advertiserName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["active", "inactive"] }
+      },
+      "required": ["title", "company", "description", "location", "category", "type", "contact", "advertiserId", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Coleção de perfis de usuários"
+    },
+    "/events/{eventId}": {
+      "schema": "Event",
+      "description": "Coleção de eventos anunciados"
+    },
+    "/jobs/{jobId}": {
+      "schema": "Job",
+      "description": "Coleção de vagas de emprego anunciadas"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  
+  --color-brand-primary: #004696; /* Jobartis Blue */
+  --color-brand-secondary: #00a0e3; /* Jobartis Light Blue */
+  --color-brand-accent: #f89406; /* Jobartis Orange/Accent */
+  
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 2rem;
+}
+
+@layer base {
+  body {
+    @apply bg-[#f4f7f9] text-gray-900 font-sans;
+  }
+}
+
+.glass-effect {
+  @apply bg-white/80 backdrop-blur-md border border-white/20;
+}
+
+.hero-gradient {
+  background: linear-gradient(135deg, #004696 0%, #00a0e3 100%);
+}

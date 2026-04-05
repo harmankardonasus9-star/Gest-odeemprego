@@ -1,0 +1,153 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: userId (UID from Firebase Auth)
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required, email format)
+    //   - displayName: string (optional)
+    //   - photoURL: string (optional)
+    //   - role: string (required, 'advertiser' | 'admin')
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: events
+    // Document ID: eventId (auto-generated)
+    // Fields:
+    //   - title: string (required, 1-100 chars)
+    //   - description: string (optional, 0-2000 chars)
+    //   - price: number (required, positive)
+    //   - location: string (required, 1-200 chars)
+    //   - contact: string (required, 1-100 chars)
+    //   - media: list (optional, max 10 strings)
+    //   - advertiserId: string (required, matches creator UID)
+    //   - advertiserName: string (optional)
+    //   - createdAt: timestamp (required)
+    //   - status: string (required, 'active' | 'inactive')
+    //
+    // Collection: jobs
+    // Document ID: jobId (auto-generated)
+    // Fields:
+    //   - title: string (required, 1-100 chars)
+    //   - company: string (required, 1-100 chars)
+    //   - description: string (required, 1-2000 chars)
+    //   - salary: string (optional)
+    //   - location: string (required, 1-200 chars)
+    //   - category: string (required, 1-100 chars)
+    //   - type: string (required, 'full-time' | 'part-time' | 'contract' | 'internship')
+    //   - contact: string (required, 1-100 chars)
+    //   - media: list (optional, max 5 strings)
+    //   - advertiserId: string (required, matches creator UID)
+    //   - advertiserName: string (optional)
+    //   - createdAt: timestamp (required)
+    //   - status: string (required, 'active' | 'inactive')
+    //
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.advertiserId;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUrl(url) {
+      return url is string && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "harmankardonasus9@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
+             data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'role', 'createdAt']) &&
+             data.uid == request.auth.uid &&
+             isValidEmail(data.email) &&
+             data.role in ['advertiser', 'admin'] &&
+             data.createdAt is timestamp &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100)) &&
+             (!('photoURL' in data) || (isValidUrl(data.photoURL)));
+    }
+
+    function isValidEvent(data) {
+      return data.keys().hasAll(['title', 'price', 'location', 'contact', 'advertiserId', 'createdAt', 'status']) &&
+             data.keys().hasOnly(['title', 'description', 'price', 'location', 'contact', 'media', 'advertiserId', 'advertiserName', 'status', 'updatedAt', 'createdAt']) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.price is string && data.price.size() >= 1 && data.price.size() <= 50 &&
+             data.location is string && data.location.size() >= 1 && data.location.size() <= 200 &&
+             data.contact is string && data.contact.size() >= 1 && data.contact.size() <= 100 &&
+             data.advertiserId == request.auth.uid &&
+             data.status in ['active', 'inactive'] &&
+             data.createdAt is timestamp &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 2000)) &&
+             (!('advertiserName' in data) || (data.advertiserName is string && data.advertiserName.size() <= 100)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp)) &&
+             (!('media' in data) || (data.media is list && data.media.size() <= 10));
+    }
+
+    function isValidJob(data) {
+      return data.keys().hasAll(['title', 'company', 'description', 'location', 'category', 'type', 'contact', 'advertiserId', 'createdAt', 'status']) &&
+             data.keys().hasOnly(['title', 'company', 'description', 'salary', 'location', 'category', 'type', 'contact', 'media', 'advertiserId', 'advertiserName', 'status', 'updatedAt', 'createdAt']) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.company is string && data.company.size() >= 1 && data.company.size() <= 100 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 2000 &&
+             data.location is string && data.location.size() >= 1 && data.location.size() <= 200 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 100 &&
+             data.type in ['full-time', 'part-time', 'contract', 'internship'] &&
+             data.contact is string && data.contact.size() >= 1 && data.contact.size() <= 100 &&
+             data.advertiserId == request.auth.uid &&
+             data.status in ['active', 'inactive'] &&
+             data.createdAt is timestamp &&
+             (!('salary' in data) || (data.salary is string && data.salary.size() <= 100)) &&
+             (!('advertiserName' in data) || (data.advertiserName is string && data.advertiserName.size() <= 100)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp)) &&
+             (!('media' in data) || (data.media is list && data.media.size() <= 5));
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && 
+                      (request.resource.data.role == 'advertiser' || isAdmin());
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && 
+                      (request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /events/{eventId} {
+      allow read: if true; // Events are public
+      allow create: if isAuthenticated() && isValidEvent(request.resource.data);
+      allow update: if (isDocOwner() || isAdmin()) && isValidEvent(request.resource.data);
+      allow delete: if (isDocOwner() || isAdmin());
+    }
+
+    match /jobs/{jobId} {
+      allow read: if true; // Jobs are public
+      allow create: if isAuthenticated() && isValidJob(request.resource.data);
+      allow update: if (isAuthenticated() && (request.auth.uid == resource.data.advertiserId) || isAdmin()) && isValidJob(request.resource.data);
+      allow delete: if (isAuthenticated() && (request.auth.uid == resource.data.advertiserId) || isAdmin());
+    }
+  }
+}
